@@ -224,7 +224,14 @@
                 {{ $invoice->customer_name }}<br>
                 {{ $invoice->customer_address }}
             </td>
-            <td class="commercial-title">COMMERCIAL INVOICE</td>
+            <td class="commercial-title">
+                @switch($invoice->invoice_type)
+                    @case('performa') PERFORMA INVOICE @break
+                    @case('bank') BANK INVOICE @break
+                    @case('customer') CUSTOMER INVOICE @break
+                    @default INVOICE
+                @endswitch
+            </td>
         </tr>
         <tr class="awb-row">
             <td>A.W.B.NO. {{ $invoice->awb_no }}</td>
@@ -239,7 +246,7 @@
             <td>PAYMENT TERMS</td>
         </tr>
         <tr class="terms-row">
-            <td></td>
+            <td style="white-space:pre-line;">{{ $invoice->additional_info }}</td>
             <td>{{ $invoice->payment_terms }}</td>
         </tr>
         <tr class="made-row">
@@ -274,7 +281,7 @@
                         
                     </td>
                     <td class="numeric-cell">{{ number_format((float) $line->quantity, 0) }}</td>
-                    <td class="amount-cell">{{ number_format((float) $line->unit_price, 2) }}</td>
+                    <td class="amount-cell">{{ number_format((float) $line->unit_price, 6) }}</td>
                     <td class="amount-cell">{{ number_format((float) $line->line_total, 2) }}</td>
                 </tr>
             @empty

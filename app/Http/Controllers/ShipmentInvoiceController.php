@@ -112,6 +112,7 @@ class ShipmentInvoiceController extends Controller
             'awb_date' => 'nullable|date',
             'payment_terms' => 'nullable|string|max:5000',
             'remarks' => 'nullable|string|max:5000',
+            'additional_info' => 'nullable|string|max:10000',
             'unit_price' => 'required|array',
             'unit_price.*' => 'required|numeric|min:0',
         ]);
@@ -129,13 +130,14 @@ class ShipmentInvoiceController extends Controller
                 'awb_date' => $validated['awb_date'] ?? null,
                 'payment_terms' => $validated['payment_terms'] ?? null,
                 'remarks' => $validated['remarks'] ?? null,
+                'additional_info' => $validated['additional_info'] ?? null,
             ]);
 
             foreach ($invoice->items as $item) {
-                $price = (float) ($validated['unit_price'][(string) $item->id] ?? 0);
+                $price = (string) ($validated['unit_price'][(string) $item->id] ?? '0');
                 $item->update([
                     'unit_price' => $price,
-                    'line_total' => (float) $item->quantity * $price,
+                    'line_total' => round((float) $item->quantity * (float) $price, 2),
                 ]);
             }
         });

@@ -91,6 +91,10 @@
                         <label class="form-label">Remarks</label>
                         <textarea name="remarks" class="form-control" rows="2">{{ old('remarks', $invoice->remarks) }}</textarea>
                     </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Additional Info</label>
+                        <textarea name="additional_info" class="form-control" rows="2" placeholder="Enter information to display in the invoice">{{ old('additional_info', $invoice->additional_info) }}</textarea>
+                    </div>
                 </div>
             </div>
         </div>
@@ -129,8 +133,8 @@
                                     <td class="text-end quantity-cell">{{ number_format((float)$line->quantity, 0) }}</td>
                                     <td>
                                         <input type="number" name="unit_price[{{ $line->id }}]"
-                                               class="form-control price-input text-end" min="0" step="0.01"
-                                               value="{{ old('unit_price.'.$line->id, number_format((float)$line->unit_price, 2, '.', '')) }}" required>
+                                               class="form-control price-input text-end" min="0" step="0.000001"
+                                               value="{{ old('unit_price.'.$line->id, number_format((float)$line->unit_price, 6, '.', '')) }}" required>
                                     </td>
                                     <td class="text-end line-total">{{ number_format((float)$line->line_total, 2) }}</td>
                                 </tr>

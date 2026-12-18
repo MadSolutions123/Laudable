@@ -7,6 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ShipmentInvoiceItem extends Model
 {
+    protected $casts = [
+        'unit_price' => 'decimal:6',
+        'line_total' => 'decimal:2',
+    ];
+
     protected $fillable = [
         'shipment_invoice_id',
         'item_id',
