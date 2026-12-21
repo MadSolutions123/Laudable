@@ -8,7 +8,7 @@
 <body style="margin:0;padding:18px;background:#e9ecef;color:#111;font-family:'Times New Roman',Times,serif;">
 
 <div id="print-toolbar" style="max-width:1100px;margin:0 auto 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
-    <div style="font-size:14px;"><strong>Packing List:</strong> {{ $shipment->shipment_no }} — {{ $pages->count() }} page(s)</div>
+    <div style="font-size:14px;"><strong>Packing List:</strong> {{ $shipment->shipment_no }} — {{ $pages->count() }} page(s), maximum 20 product rows per page</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <button type="button" onclick="window.print()" style="border:0;border-radius:5px;padding:10px 16px;color:#fff;background:#173b66;font-weight:bold;cursor:pointer;">Print Complete Packing List</button>
         @foreach($pages as $pageIndex => $pageItems)

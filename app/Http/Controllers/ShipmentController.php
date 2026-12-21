@@ -263,7 +263,7 @@ class ShipmentController extends Controller
             }
         ])->findOrFail($id);
 
-        $pages = $shipment->items->chunk(25);
+        $pages = $shipment->items->chunk(20);
 
         return view('shipments.print', compact('shipment', 'pages'));
     }
