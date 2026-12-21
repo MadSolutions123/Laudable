@@ -14,35 +14,80 @@
 
 <div class="container-fluid py-4">
 
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
+    <div class="mb-4">
+        <div class="mb-3">
             <h2>{{ $shipment->packing_list_name ?: ($shipment->parent_shipment_id ? 'Customer Packing List' : 'Packing List') }}</h2>
-            <h5 class="text-muted">{{ $shipment->shipment_no }}</h5>
+            <h5 class="text-muted mb-0">{{ $shipment->shipment_no }}</h5>
         </div>
-        <a href="{{ route('shipments.index') }}" class="btn btn-outline-secondary">
-            Back to Shipments
-        </a>
-    </div>
 
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        <form method="POST" action="{{ route('shipments.packing-list.rename', $shipment->id) }}" class="d-flex gap-2">
-            @csrf
-            <input type="text" name="packing_list_name" class="form-control"
-                   value="{{ old('packing_list_name', $shipment->packing_list_name ?: ($shipment->parent_shipment_id ? 'Customer Packing List' : 'Packing List')) }}"
-                   maxlength="150" required style="max-width:280px" aria-label="Packing List name">
-            <button type="submit" class="btn btn-outline-primary">Rename</button>
-        </form>
+        <div class="p-3 border rounded bg-light">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <a href="{{ route('shipments.index') }}" class="btn btn-outline-secondary">
+                    Back to Shipments
+                </a>
 
-        @if(!$shipment->parent_shipment_id && !$shipment->customerCopy()->exists())
-            <form method="POST" action="{{ route('shipments.packing-list.customer-copy', $shipment->id) }}">
-                @csrf
-                <button type="submit" class="btn btn-outline-success">Create Customer Packing List Copy</button>
-            </form>
-        @elseif($shipment->parent_shipment_id)
-            <span class="badge bg-info text-dark align-self-center">Separate Customer Copy</span>
-        @else
-            <a href="{{ route('shipments.edit', $shipment->customerCopy()->first()->id) }}" class="btn btn-outline-success">Open Customer Packing List</a>
-        @endif
+                @if($shipment->status === 'draft')
+                    <form method="POST" action="{{ route('shipments.complete', $shipment->id) }}"
+                          class="m-0"
+                          onsubmit="return confirm('Mark this Packing List as complete? You will no longer be able to edit it.');">
+                        @csrf
+                        <button type="submit" class="btn btn-success">Mark Complete</button>
+                    </form>
+                @else
+                    <span class="badge bg-success px-3 py-2">COMPLETED</span>
+                @endif
+
+                <form method="POST" action="{{ route('shipments.packing-list.rename', $shipment->id) }}" class="d-flex flex-wrap align-items-center gap-2 m-0">
+                    @csrf
+                    <input type="text" name="packing_list_name" class="form-control"
+                           value="{{ old('packing_list_name', $shipment->packing_list_name ?: ($shipment->parent_shipment_id ? 'Customer Packing List' : 'Packing List')) }}"
+                           maxlength="150" required style="width:220px;max-width:100%" aria-label="Packing List name">
+                    <button type="submit" class="btn btn-outline-primary">Rename</button>
+                </form>
+
+                @if(!$shipment->parent_shipment_id && !$shipment->customerCopy()->exists())
+                    <form method="POST" action="{{ route('shipments.packing-list.customer-copy', $shipment->id) }}" class="m-0">
+                        @csrf
+                        <button type="submit" class="btn btn-outline-success">Create Customer Packing List Copy</button>
+                    </form>
+                @elseif($shipment->parent_shipment_id)
+                    <span class="badge bg-info text-dark px-3 py-2">Separate Customer Copy</span>
+                @else
+                    <a href="{{ route('shipments.edit', $shipment->customerCopy()->first()->id) }}" class="btn btn-outline-success">
+                        Open Customer Packing List
+                    </a>
+                @endif
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mt-3 pt-3 border-top">
+                <a href="{{ route('shipments.packing-list.print', $shipment->id) }}"
+                   target="_blank" id="printPackingList"
+                   class="btn btn-outline-primary {{ $shipment->items->isEmpty() ? 'disabled' : '' }}"
+                   aria-disabled="{{ $shipment->items->isEmpty() ? 'true' : 'false' }}"
+                   style="{{ $shipment->items->isEmpty() ? 'pointer-events:none;opacity:.55;' : '' }}">
+                    Print
+                </a>
+
+                <button type="submit" form="packingListForm" class="btn btn-primary" {{ $shipment->status !== 'draft' ? 'disabled' : '' }}>
+                    Save Packing List
+                </button>
+
+                @if($shipment->invoices()->exists())
+                    <a href="{{ route('shipments.invoices.index', $shipment->id) }}" class="btn btn-primary">
+                        <i class="bi bi-eye"></i> View Invoices
+                    </a>
+                @elseif($shipment->items->count() > 0)
+                    <form method="POST" action="{{ route('shipments.invoices.generate', $shipment->id) }}" class="m-0">
+                        @csrf
+                        <button type="submit" class="btn btn-success">
+                            <i class="bi bi-receipt"></i> Make Invoice
+                        </button>
+                    </form>
+                @else
+                    <button type="button" class="btn btn-secondary" disabled>Save Packing List First</button>
+                @endif
+            </div>
+        </div>
     </div>
 
     @if(session('success'))
@@ -74,13 +119,13 @@
                     <strong>Status:</strong> {{ strtoupper($shipment->status) }}
                 </div>
                 <div class="col-md-4">
-                    <strong>Maximum rows per printed page:</strong> 25
+                    <strong>Maximum rows per printed page:</strong> 20
                 </div>
             </div>
         </div>
     </div>
 
-    <form method="POST" action="{{ route('shipments.items.store', $shipment->id) }}">
+    <form id="packingListForm" method="POST" action="{{ route('shipments.items.store', $shipment->id) }}">
         @csrf
 
         <div class="card mb-3">
@@ -222,63 +267,16 @@
                 </div>
 
                 <div class="alert alert-info mt-3 mb-0">
-                    Each printed Packing List page will contain a maximum of 25 product rows.
+                    Each printed Packing List page will contain a maximum of 20 product rows.
                     Page subtotals and individual page printing will be implemented in the print layout.
                 </div>
             </div>
 
-            <div class="card-footer d-flex justify-content-between align-items-center">
-                <a
-                    href="{{ route('shipments.packing-list.print', $shipment->id) }}"
-                    target="_blank"
-                    id="printPackingList"
-                    class="btn btn-outline-primary {{ $shipment->items->isEmpty() ? 'disabled' : '' }}"
-                    aria-disabled="{{ $shipment->items->isEmpty() ? 'true' : 'false' }}"
-                    style="{{ $shipment->items->isEmpty() ? 'pointer-events:none;opacity:.55;' : '' }}"
-                >
-                    Print
-                </a>
 
-                <button type="submit" class="btn btn-primary btn-lg">
-                    Save Packing List
-                </button>
-            </div>
         </div>
     </form>
 
-    {{-- Invoice generation form must be separate from the Packing List form. --}}
-    @if(!$shipment->parent_shipment_id)
-    <div class="card mt-3">
-    <div class="card-body d-flex justify-content-between align-items-center">
-        <div>
-            <strong>Next Step: Generate Invoices</strong>
-            <p class="text-muted mb-0">
-                Generate Performa, Bank and Customer invoices from this Packing List.
-            </p>
-        </div>
 
-        @if($shipment->invoices()->exists())
-            <a href="{{ route('shipments.invoices.index', $shipment->id) }}"
-               class="btn btn-primary btn-lg">
-                <i class="bi bi-eye"></i> View Invoices
-            </a>
-        @elseif($shipment->items->count() > 0)
-            <form method="POST"
-                  action="{{ route('shipments.invoices.generate', $shipment->id) }}">
-                @csrf
-
-                <button type="submit" class="btn btn-success btn-lg">
-                    <i class="bi bi-receipt"></i> Make Invoice
-                </button>
-            </form>
-        @else
-            <button type="button" class="btn btn-secondary btn-lg" disabled>
-                Save Packing List First
-            </button>
-        @endif
-    </div>
-    @endif
-</div>
 </div>
 
 <script>
@@ -340,7 +338,7 @@ document.addEventListener('DOMContentLoaded', function () {
         syncLotNumber();
         const count = rows.querySelectorAll('tr').length;
         document.getElementById('rowCount').textContent = count;
-        document.getElementById('pageCount').textContent = Math.max(1, Math.ceil(count / 25));
+        document.getElementById('pageCount').textContent = Math.max(1, Math.ceil(count / 20));
     }
 
     function addRow(afterRow = null) {
