@@ -200,6 +200,8 @@ Route::post('/repairs/items/{id}/receive', [
     Route::get('/shipments', [ShipmentController::class, 'index'])->name('shipments.index');
     Route::get('/shipments/create', [ShipmentController::class, 'create'])->name('shipments.create');
     Route::get('/shipments/{id}/edit', [ShipmentController::class, 'edit'])->name('shipments.edit');
+    Route::post('/shipments/{id}/complete', [ShipmentController::class, 'markComplete'])->name('shipments.complete');
+    Route::delete('/shipments/{id}', [ShipmentController::class, 'destroy'])->name('shipments.destroy');
     Route::post('/shipments/{id}/packing-list', [ShipmentController::class, 'savePackingList'])
         ->name('shipments.items.store');
     Route::get('/shipments/{id}/packing-list/print', [ShipmentController::class, 'printPackingList'])

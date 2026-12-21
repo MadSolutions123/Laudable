@@ -12,7 +12,7 @@ class ShipmentController extends Controller
 {
     public function index()
     {
-        $shipments = Shipment::with('creator')->latest()->get();
+        $shipments = Shipment::with(['creator', 'invoices'])->latest()->get();
 
         return view('shipments.index', compact('shipments'));
     }
@@ -252,6 +252,47 @@ class ShipmentController extends Controller
                 }
             }
         }
+    }
+
+    public function markComplete($id)
+    {
+        $shipment = Shipment::findOrFail($id);
+
+        if ($shipment->status !== 'draft') {
+            return back()->with('error', 'Only draft shipments can be marked complete.');
+        }
+
+        if (!$shipment->items()->exists()) {
+            return back()->with('error', 'Save at least one Packing List product before marking this shipment complete.');
+        }
+
+        $shipment->update(['status' => 'completed']);
+
+        return back()->with('success', 'Shipment marked as complete successfully.');
+    }
+
+    public function destroy($id)
+    {
+        $shipment = Shipment::findOrFail($id);
+
+        DB::transaction(function () use ($shipment) {
+            // Remove any linked customer copy with the selected shipment.
+            $shipmentsToDelete = Shipment::where('parent_shipment_id', $shipment->id)->get();
+            $shipmentsToDelete->push($shipment);
+
+            foreach ($shipmentsToDelete as $shipmentToDelete) {
+                foreach ($shipmentToDelete->invoices as $invoice) {
+                    $invoice->items()->delete();
+                    $invoice->delete();
+                }
+
+                $shipmentToDelete->items()->delete();
+                $shipmentToDelete->delete();
+            }
+        });
+
+        return redirect()->route('shipments.index')
+            ->with('success', 'Shipment and its linked customer copy (if any) were deleted.');
     }
 
     public function printPackingList($id)
